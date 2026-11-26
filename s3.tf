@@ -12,16 +12,12 @@ resource "aws_s3_bucket_public_access_block" "block_access" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_website_configuration" "static_web_config" {
+resource "aws_s3_object" "index_html" {
   bucket = aws_s3_bucket.static_website_bucket.id
-
-  index_document {
-    suffix = "index.html"
-  }
-
-  error_document {
-    key = "error.html"
-  }
+  key = "index.html"
+  source = "${path.module}/website/index.html"
+  content_type = "text/html"
+  etag = filemd5("${path.module}/website/index.html")
 }
 
 resource "aws_s3_bucket_policy" "cloudfront_access_policy" {
@@ -37,11 +33,12 @@ resource "aws_s3_bucket_policy" "cloudfront_access_policy" {
         }
         Action = "s3:GetObject"
         Resource = "${aws_s3_bucket.static_website_bucket.arn}/*"
-        Conditiion =  {
+        Condition =  {
             StringEquals = {
                 "AWS:SourceArn" = aws_cloudfront_distribution.static_web_distribution.arn
             }
         }
     }]
   })
+  depends_on = [ aws_s3_bucket_public_access_block.block_access ]
 }

@@ -1,285 +1,267 @@
 # AWS Static Website with CloudFront CDN
 
-An Infrastructure-as-Code project designed to host a static website on **Amazon S3** and distribute it globally using **Amazon CloudFront**.
+An Infrastructure-as-Code project using **Amazon S3, Amazon CloudFront, and Terraform** to design a static website hosting and content delivery architecture.
 
-The project focuses on understanding the architecture and Terraform configuration required to connect object storage with a Content Delivery Network (CDN).
-
-> **Deployment Note:** This project was not applied to AWS in its final documented state because my AWS account is outside the Free Tier, and I do not currently have the budget to incur additional AWS charges. The Terraform configuration is included for review and learning purposes.
+The project focuses on defining AWS infrastructure with Terraform, connecting Amazon S3 to a CloudFront distribution, and understanding how a Content Delivery Network (CDN) can improve content delivery.
 
 ## Project Overview
 
-The objective of this project was to design and provision the infrastructure for a static website using Amazon S3 and Amazon CloudFront.
+The objective of this project was to configure the AWS infrastructure required to store static website content in Amazon S3 and distribute it through Amazon CloudFront.
 
-The architecture separates:
+The infrastructure is defined using Terraform, allowing AWS resources to be managed through code rather than manually configured through the AWS Management Console.
 
-* **Storage** — Amazon S3 stores the website content.
-* **Content Delivery** — Amazon CloudFront acts as the CDN and delivers cached content to users.
-* **Infrastructure Management** — Terraform defines the AWS infrastructure as code.
+The project demonstrates:
 
-The project was structured to keep each AWS service in its own Terraform file, making the infrastructure easier to understand, maintain, and extend.
+- Amazon S3 as an object storage origin.
+- Amazon CloudFront as a content delivery layer.
+- Terraform for Infrastructure as Code.
+- Infrastructure planning and validation before deployment.
+- Cost-aware decision-making when working with AWS resources.
+
+**Website Attribution:** The HTML website included in the `website/` directory is sample code obtained from an external source. I did not develop the website itself. My focus in this project was on the AWS infrastructure configuration and the integration of S3 with CloudFront using Terraform.
 
 ## Architecture
 
 ```text
-                         User
+                     Website Visitor
                            |
                            | Web Request
                            v
-                  +------------------+
-                  |  Amazon          |
-                  |  CloudFront      |
-                  |  CDN             |
-                  +--------+---------+
-                           |
-                           | Origin Request
-                           v
-                  +------------------+
-                  |    Amazon S3     |
-                  | Static Website   |
-                  |    Content       |
-                  +------------------+
+                  +-------------------+
+                  |                   |
+                  |   Amazon          |
+                  |   CloudFront     |
+                  |   CDN            |
+                  |                   |
+                  +---------+---------+
+                            |
+                            | Origin Request
+                            v
+                  +-------------------+
+                  |                   |
+                  |   Amazon S3       |
+                  |   Bucket          |
+                  |                   |
+                  +-------------------+
+                            |
+                            v
+                     Static Content
 ```
 
 ### Request Flow
 
-1. A user requests the website.
+1. A visitor requests website content.
 2. The request reaches the CloudFront distribution.
 3. CloudFront checks its cache for the requested object.
 4. If the object is cached, CloudFront can serve it from an edge location.
 5. If the object is not cached, CloudFront retrieves it from the S3 origin.
-6. The content is delivered to the user.
+6. CloudFront delivers the requested content to the visitor.
 
-This demonstrates the basic relationship between an **origin** and a **CDN**.
+This architecture demonstrates the relationship between an origin and a CDN.
 
 ## AWS Services
 
-| Service           | Purpose                           |
-| ----------------- | --------------------------------- |
-| Amazon S3         | Object storage and website origin |
-| Amazon CloudFront | CDN and content delivery          |
-| Terraform         | Infrastructure as Code            |
+| Service | Purpose |
+|---|---|
+| Amazon S3 | Stores static website content |
+| Amazon CloudFront | Distributes and caches content |
+| Terraform | Defines AWS infrastructure as code |
 
 ## Infrastructure as Code
 
-The AWS infrastructure is defined using Terraform.
+The AWS infrastructure is defined using Terraform and HashiCorp Configuration Language (HCL).
 
-Rather than manually creating the S3 bucket and CloudFront distribution through the AWS Management Console, the resources are represented as Terraform configuration.
+Each AWS service is configured in a separate Terraform file to improve readability and organization.
 
-The intended Terraform workflow is:
+Instead of manually creating resources through the AWS Management Console, Terraform describes the intended infrastructure in a repeatable and version-controlled format.
+
+### Terraform Workflow
+
+The project uses the following Terraform workflow:
 
 ```bash
 terraform init
 terraform validate
 terraform plan
-terraform apply
 ```
 
-### Deployment Status
+The commands serve the following purposes:
 
-The project has **not been applied using `terraform apply` in its current documented state**.
+| Command | Purpose |
+|---|---|
+| `terraform init` | Initializes the Terraform working directory and provider plugins |
+| `terraform validate` | Checks the Terraform configuration for syntax and structural errors |
+| `terraform plan` | Reviews the infrastructure changes Terraform intends to make |
 
-This is intentional because my AWS account is **outside the Free Tier**, and I am currently avoiding additional AWS usage charges.
+The Terraform plan for this project showed:
 
-Therefore:
+```text
+Plan: 6 to add, 0 to change, 0 to destroy.
+```
 
-* The Terraform configuration is available for inspection.
-* The intended architecture is documented.
-* The project can be deployed by someone with an appropriate AWS environment.
-* No claim is being made that the final Terraform configuration is currently running in AWS.
-
-This distinction is important because Infrastructure as Code can be developed and reviewed without necessarily keeping cloud resources running.
+This indicates that Terraform identified six resources to create, with no existing resources to modify or destroy in that plan.
 
 ## Project Structure
 
-Each AWS service has its own Terraform file.
-
 ```text
-aws-static-website-cdn/
+Static_Website_With_CDN/
 │
-├── provider.tf
-├── s3.tf
+├── .terraform/
+├── website/
+│   └── index.html
+│
+├── .gitignore
+├── .terraform.lock.hcl
 ├── cloudfront.tf
 ├── outputs.tf
-└── README.md
+├── provider.tf
+├── README.md
+└── s3.tf
 ```
 
 ### File Responsibilities
 
-#### `provider.tf`
+**`provider.tf`**
 
-Defines the AWS provider used by Terraform.
+Defines the AWS provider configuration.
 
-#### `s3.tf`
+**`s3.tf`**
 
 Contains the Amazon S3 infrastructure configuration.
 
-#### `cloudfront.tf`
+**`cloudfront.tf`**
 
 Contains the Amazon CloudFront distribution configuration.
 
-#### `outputs.tf`
+**`outputs.tf`**
 
-Defines useful Terraform outputs generated after deployment.
+Defines Terraform outputs, including the CloudFront distribution domain name and S3 bucket name where configured.
 
-#### `README.md`
+**`website/index.html`**
 
-Documents the architecture, Terraform configuration, deployment process, and project decisions.
+Contains sample website HTML obtained from an external source. The website itself was not developed by me.
 
-## Planned Deployment
+**`.terraform.lock.hcl`**
 
-If deployed in an AWS environment, the intended process would be:
+Records the selected Terraform provider versions to support consistent provider installation.
 
-### 1. Initialize Terraform
+**`.gitignore`**
 
-```bash
-terraform init
-```
+Excludes files and directories that should not be committed to the repository.
 
-### 2. Validate the Configuration
+## Why Amazon CloudFront?
 
-```bash
-terraform validate
-```
-
-### 3. Review the Infrastructure Plan
-
-```bash
-terraform plan
-```
-
-This allows the resources Terraform intends to create to be reviewed before deployment.
-
-### 4. Apply the Configuration
-
-```bash
-terraform apply
-```
-
-After successful deployment, the S3 bucket would serve as the origin for the CloudFront distribution.
-
-### 5. Upload Website Content
-
-The static website content, such as `index.html`, would then be uploaded to the S3 bucket.
-
-For this repository, website content is **not included** because the project is focused on the AWS infrastructure and Terraform configuration.
-
-## Why CloudFront?
-
-S3 provides storage for static website assets, while CloudFront provides the content delivery layer.
+Amazon S3 provides object storage for static website content, while CloudFront provides a content delivery layer in front of the origin.
 
 Without a CDN:
 
 ```text
-User → S3
+Visitor → Amazon S3
 ```
 
 With CloudFront:
 
 ```text
-User → CloudFront → S3
+Visitor → CloudFront → Amazon S3
 ```
 
-CloudFront can cache content at AWS edge locations, allowing frequently requested content to be delivered from locations closer to users.
+CloudFront can cache frequently requested objects at edge locations, allowing content to be delivered from locations closer to visitors.
 
-This architecture also provides a foundation for adding additional AWS capabilities in future versions.
+This can improve content delivery performance and reduce repeated requests to the S3 origin, depending on caching behavior and configuration.
+
+## Cost Awareness
+
+Cloud costs were an important consideration during this project.
+
+My AWS account is outside the Free Tier, and I am currently avoiding additional AWS charges.
+
+For this reason, I did not run `terraform apply` for the final documented infrastructure.
+
+Instead, I used Terraform's initialization, validation, and planning workflow to review the configuration and understand the resources Terraform intended to provision.
+
+The final infrastructure has not been deployed in its current documented state.
+
+This project demonstrates that infrastructure can be designed, defined, and reviewed as code without keeping cloud resources running unnecessarily.
 
 ## Key Concepts Demonstrated
 
 ### Amazon S3
 
-Understanding how object storage can be used as an origin for static website content.
+Understanding how object storage can be used to store static website assets.
 
 ### Amazon CloudFront
 
-Understanding how a CDN sits between users and an origin to distribute and cache content.
+Understanding CDN architecture, caching, edge locations, and content delivery.
 
-### Origin and Distribution
+### Origin Architecture
 
-Understanding the relationship between:
-
-```text
-CloudFront Distribution
-        |
-        v
-      Origin
-        |
-        v
-       S3
-```
+Understanding how a CloudFront distribution connects to an origin and retrieves content when necessary.
 
 ### Infrastructure as Code
 
-Using Terraform to define cloud infrastructure in a repeatable and version-controlled format.
+Using Terraform to define AWS infrastructure in a repeatable and version-controlled format.
 
-### Infrastructure Organization
+### Terraform Planning
 
-Separating Terraform configuration by service helps make the project easier to navigate and maintain.
+Using `terraform plan` to review intended infrastructure changes before deployment.
+
+### Cost-Aware Cloud Engineering
+
+Considering operational costs before provisioning AWS resources.
 
 ## What I Learned
 
-This project helped me strengthen my understanding of how AWS services fit together rather than learning each service in isolation.
+This project helped me strengthen my understanding of how AWS services work together to support static content delivery.
 
 Key takeaways include:
 
-* S3 can act as an origin for static content.
-* CloudFront provides the content delivery layer in front of the origin.
-* CDN caching can reduce repeated requests to the origin.
-* Terraform allows infrastructure to be defined and reviewed as code.
-* Separating infrastructure configuration by service improves project organization.
-* `terraform plan` provides an opportunity to review infrastructure changes before applying them.
-* Cloud infrastructure should be designed with cost considerations in mind.
-
-## Cost Awareness
-
-Cloud costs are an important part of cloud engineering.
-
-Because this AWS account is outside the Free Tier, I chose not to run `terraform apply` for the final version of this project.
-
-This decision reflects an important cloud engineering principle:
-
-> Infrastructure should be deployed with both technical requirements and operational costs in mind.
-
-Rather than keeping unused resources running solely for demonstration purposes, the project is documented as Infrastructure as Code so that the architecture can be reviewed and deployed when an appropriate AWS environment is available.
+- Amazon S3 can store static website assets.
+- CloudFront can distribute content through a CDN.
+- CDN caching can reduce repeated requests to the origin.
+- Terraform allows infrastructure to be defined and reviewed as code.
+- Separating Terraform resources by service improves project organization.
+- Terraform planning provides visibility into proposed infrastructure changes.
+- Cloud infrastructure should be designed with cost considerations in mind.
 
 ## Future Improvements
 
-If deployed in a suitable AWS environment, the project could be extended with:
+Future iterations of this project could include:
 
-* Automated static website deployment
-* GitHub Actions CI/CD
-* Custom domain configuration
-* HTTPS
-* CloudFront access logging
-* CloudWatch monitoring
-* AWS WAF
-* Automated CloudFront cache invalidation
-* Improved S3 and CloudFront security controls
+- Automated website deployment to Amazon S3.
+- GitHub Actions for CI/CD.
+- Custom domain configuration.
+- HTTPS configuration.
+- CloudFront access logging.
+- CloudWatch monitoring.
+- AWS WAF integration.
+- Automated CloudFront cache invalidation.
+- Additional S3 and CloudFront security controls.
 
-These additions would move the project toward a more production-oriented static website architecture.
+These improvements would extend the project toward a more production-oriented static website delivery architecture.
 
-## Skills Demonstrated
+## Skills and Technologies
 
-### AWS
+**AWS**
 
-`Amazon S3` `Amazon CloudFront`
+`Amazon S3` · `Amazon CloudFront`
 
-### Infrastructure as Code
+**Infrastructure as Code**
 
-`Terraform` `HCL`
+`Terraform` · `HCL`
 
-### Cloud Engineering
+**Cloud Engineering**
 
-`CDN Architecture` `Object Storage` `Caching` `Origin Architecture`
+`CDN Architecture` · `Object Storage` · `Caching` · `Origin Architecture` · `Cost Awareness`
 
-### Development Tools
+**Development Tools**
 
-`Git` `GitHub` `AWS CLI`
+`Git` · `GitHub` · `AWS CLI`
 
 ## Project Evidence
 
-Because the final infrastructure is not currently running, this repository focuses on the Terraform implementation and architectural design.
+The repository includes Terraform configuration and documentation of the intended AWS architecture.
 
-The repository can include:
+Screenshots can be added to demonstrate the infrastructure configuration and planning process:
 
 ```text
 screenshots/
@@ -288,34 +270,24 @@ screenshots/
 └── terraform-plan.png
 ```
 
-The `terraform plan` screenshot can be particularly useful because it demonstrates the resources Terraform intends to provision without requiring the resources to remain active in AWS.
+The Terraform plan screenshot is particularly useful because it demonstrates the resources Terraform intended to provision without requiring the final infrastructure to remain active in AWS.
 
 ## Conclusion
 
-This project demonstrates the design of a simple AWS static website architecture using:
+This project explores the design of a static website delivery architecture using Amazon S3, Amazon CloudFront, and Terraform.
 
-```text
-Terraform
-    |
-    v
-Amazon S3
-    |
-    v
-Amazon CloudFront
-```
+Although the final infrastructure was not deployed due to cost considerations, the Terraform configuration provides a representation of the intended AWS architecture.
 
-Although the infrastructure was not deployed in the final version due to AWS cost considerations, the Terraform configuration provides a reproducible representation of the intended architecture.
+The project strengthened my understanding of how AWS services interact and how Infrastructure as Code can be used to define, review, and manage cloud resources.
 
-The project also reinforces an important part of cloud engineering: **understanding not only how to build infrastructure, but when and why to deploy it.**
+It also reinforced an important cloud engineering principle: infrastructure decisions should consider technical requirements, security, and operational costs.
 
 ## About
 
 I am a Computer Science graduate developing practical skills in **AWS Cloud Engineering, Cloud Security, and Infrastructure as Code**.
 
-I am building hands-on projects with AWS and Terraform to strengthen my understanding of cloud architecture, infrastructure automation, and secure cloud deployments.
+I am building and documenting cloud projects to strengthen my understanding of AWS architecture, infrastructure automation, and secure cloud deployments.
 
-If you are interested in AWS, Terraform, Cloud Engineering, or Cloud Security, feel free to explore the repository and follow my progress as I continue building and documenting practical cloud projects.
+I welcome opportunities to connect with others working in AWS, Terraform, Cloud Engineering, and Cloud Security.
 
----
-
-If you found this project useful, consider starring the repository and following for more AWS and Terraform projects.
+If you find this project useful, feel free to star the repository or connect with me on GitHub.
